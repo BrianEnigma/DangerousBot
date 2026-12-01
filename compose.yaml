@@ -1,0 +1,11 @@
+services:
+  dangerousbot:
+    build: .
+    image: dangerousbot
+    restart: unless-stopped
+    environment:
+      TZ: America/Los_Angeles
+    volumes:
+      - ./local_settings.py:/app/local_settings.py:ro
+      # Queue of upcoming images (<noun>.png); each is deleted after use.
+      - /usr/local/share/dangerous:/data/upcoming

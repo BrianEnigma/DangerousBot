@@ -1,39 +1,23 @@
-HERE=$(shell pwd)
-all: deploy
+.PHONY: help build start stop clean distclean
 
-deploy: package
-	rm -f dangerousbot.zip	
-	cd package; zip -r ../dangerousbot.zip *
-	#aws s3 cp lambda_ebooks.zip s3://blah/blah/blah
+.DEFAULT_GOAL := help
 
-package: serpapi mastodon *.py local_settings.py
-	mkdir -p package
-	cp -R mastodon/* ./package/
-	cp noun-10K.txt ./package/
-	cp dangerousbot.py ./package/
-	cp serpapi_image_search.py ./package/
-	cp dangerous_generator.py ./package/
-	cp local_settings.py ./package/
-	cp dangerous.png ./package/
-	cp Emulogic.ttf ./package/
+help: ## Show this help
+	@echo "Usage: make <target>"
+	@echo
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-serpapi:
-	rm -rf serpapi
-	mkdir -p serpapi
-	echo '[install]' > ./serpapi/setup.cfg
-	echo 'prefix=' >> ./serpapi/setup.cfg
-	cd $(HERE)/serpapi ; pip3 install serpapi -t $(HERE)/mastodon
+build: ## Build the container image
+	docker compose build
 
-mastodon:
-	rm -rf mastodon
-	mkdir -p mastodon
-	echo '[install]' > ./mastodon/setup.cfg
-	echo 'prefix=' >> ./mastodon/setup.cfg
-	cd $(HERE)/mastodon ; pip3 install mastodon.py -t $(HERE)/mastodon
+start: ## Build if needed and start the bot as a background daemon
+	docker compose up -d --build
 
-clean:
-	rm -rf package
+stop: ## Stop and remove the running container
+	docker compose down
 
-distclean: clean
-	rm -rf mastodon
+clean: ## Stop the container and remove the locally built image
+	docker compose down --rmi local --remove-orphans
 
+distclean: clean ## Also remove leftovers from the old Lambda packaging workflow
+	rm -rf package mastodon serpapi dangerousbot.zip __pycache__

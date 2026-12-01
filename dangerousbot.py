@@ -59,6 +59,10 @@ def lambda_handler(event, context):
                         do_post_mastodon(tweet_text, generator.get_image_path(), generator.get_image_mime_type())
                     except:
                         result += "Error posting to Mastodon\n"
+                # Lambda recycled /tmp between runs; a long-lived container does not.
+                image_path = generator.get_image_path()
+                if image_path and os.path.isfile(image_path):
+                    os.remove(image_path)
         else:
             result = "Unable to generate random image: {0}".format(generator.get_error())
         result += generator.get_debug_log()

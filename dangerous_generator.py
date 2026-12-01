@@ -7,11 +7,8 @@ import re
 import subprocess
 import tempfile
 
-# Third-party imports
-import boto3
-
 # Local imports
-from local_settings import UPCOMING_BUCKET
+from local_settings import UPCOMING_DIR
 from serpapi_image_search import *
 
 
@@ -36,32 +33,29 @@ class DangerousGenerator:
         return self._debug_log
 
     def generate_one(self):
-        s3 = boto3.client('s3')
-        bucket = UPCOMING_BUCKET
-        response = s3.list_objects_v2(Bucket=bucket)
-        png_keys = [
-            obj['Key'] for obj in response.get('Contents', [])
-            if obj['Key'].lower().endswith('.png')
-        ]
-        self._debug_log += f"Found {len(png_keys)} PNG files in bucket {bucket}\n"
-        if not png_keys:
-            self._debug_log += "No PNG files found in bucket, generating random\n"
-            return self.generate_random()
-        key = random.choice(png_keys)
-        noun = os.path.splitext(os.path.basename(key))[0]
-        tmp = tempfile.mkstemp(suffix='.png')[1]
-        self._debug_log += f"Using {key} as the image\n"
         try:
-            s3.download_file(bucket, key, tmp)
-            result = self.generate_from_word_and_image(noun, tmp)
-            if result:
-                self.word = noun
-                if not self._debug:
-                    s3.delete_object(Bucket=bucket, Key=key)
-            return result
-        finally:
-            if not self._debug and os.path.isfile(tmp):
-                os.remove(tmp)
+            png_files = [
+                name for name in os.listdir(UPCOMING_DIR)
+                if name.lower().endswith('.png')
+                and not name.startswith('.')
+                and os.path.isfile(os.path.join(UPCOMING_DIR, name))
+            ]
+        except FileNotFoundError:
+            png_files = []
+        self._debug_log += f"Found {len(png_files)} PNG files in {UPCOMING_DIR}\n"
+        if not png_files:
+            self._debug_log += "No PNG files found in folder, generating random\n"
+            return self.generate_random()
+        name = random.choice(png_files)
+        path = os.path.join(UPCOMING_DIR, name)
+        noun = os.path.splitext(name)[0]
+        self._debug_log += f"Using {path} as the image\n"
+        result = self.generate_from_word_and_image(noun, path)
+        if result:
+            self.word = noun
+            if not self._debug:
+                os.remove(path)
+        return result
 
     def generate_random(self):
         self.word = ''
