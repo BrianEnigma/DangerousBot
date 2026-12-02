@@ -8,9 +8,6 @@ CLIENT_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
 CLIENT_SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
 ACCESS_TOKEN = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
 
-# SerpApi configuration
-SERP_API_KEY = "12345"
-
 # Upcoming-images folder (path inside the container; see compose.yaml)
 UPCOMING_DIR = '/data/upcoming'
 

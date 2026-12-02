@@ -14,8 +14,8 @@ The bot runs in a Docker container on an always-on machine. The container's main
 1. Rolls the dice. With `ODDS = N`, a run posts one time in N. `ODDS = 1` posts every run.
 2. Picks the image:
    - If the upcoming-images folder contains any `*.png` files, it picks one at random. The filename (without `.png`) becomes the noun, so `Rubber Chicken.png` produces "Take this rubber chicken."
-   - If the folder is empty, it picks a random word from `noun-10K.txt` and finds an image for it through SerpApi's Bing image search.
-3. Uses ImageMagick to composite the image onto `dangerous.png` and add the caption in the `Emulogic.ttf` font.
+   - If the folder has no `*.png` files, the run posts nothing and logs the error.
+3. Uses ImageMagick to composite the image onto `dangerous.png` and add the caption in the `Emulogic.ttf` font. If ImageMagick cannot render the file, the bot renames it to `<Noun>.png.BAD` so that later runs skip it, and tries another `*.png` file from the folder. If no file renders, the run posts nothing.
 4. Posts the result to Mastodon. A file taken from the upcoming folder is deleted after a successful render, so each queued image is used once.
 
 ### Schedule
@@ -34,7 +34,7 @@ Runs missed while the container or Docker is down are skipped, not made up later
 
 Requirements: Docker Desktop (or another Docker engine with Compose) on a machine that stays on.
 
-1. **Settings.** Copy `local_settings_example.py` to `local_settings.py` and fill in the Mastodon credentials and SerpApi key. `local_settings.py` is git-ignored and is mounted into the container at runtime rather than built into the image. The Mastodon server URL is set in `dangerousbot.py`.
+1. **Settings.** Copy `local_settings_example.py` to `local_settings.py` and fill in the Mastodon credentials. `local_settings.py` is git-ignored and is mounted into the container at runtime rather than built into the image. The Mastodon server URL is set in `dangerousbot.py`.
 2. **Upcoming-images folder.** Create the host folder:
    ```sh
    sudo mkdir -p /usr/local/share/dangerous
@@ -68,7 +68,7 @@ Run `make` with no arguments to list them.
 
 ### Testing safely
 
-Set `DEBUG = True` in `local_settings.py`. In debug mode the bot skips the `ODDS` roll, generates an image, and prints its steps, but does not post to Mastodon and does not delete the queued image. Temporary files are left in the container's `/tmp` for inspection. Setting `DO_MASTODON = False` also disables posting.
+Set `DEBUG = True` in `local_settings.py`. In debug mode the bot skips the `ODDS` roll, generates an image, and prints its steps, but does not post to Mastodon and does not delete the queued image. It still renames an image that fails to render to `.BAD`. Temporary files are left in the container's `/tmp` for inspection. Setting `DO_MASTODON = False` also disables posting.
 
 ## Files
 
@@ -76,11 +76,9 @@ Set `DEBUG = True` in `local_settings.py`. In debug mode the bot skips the `ODDS
 |---|---|
 | `dangerousbot.py` | Entry point (`lambda_handler`): odds roll, generation, Mastodon post |
 | `dangerous_generator.py` | Image selection and ImageMagick compositing |
-| `serpapi_image_search.py` | SerpApi image lookup for random nouns |
 | `fake_lambda.py` | Calls `lambda_handler` once. This is what cron runs. |
 | `crontab` | Posting schedule |
 | `Dockerfile`, `compose.yaml` | Container image and runtime configuration |
-| `noun-10K.txt` | Word list for random nouns |
 | `dangerous.png`, `Emulogic.ttf` | Background image and font |
 
 ## License

@@ -2,9 +2,7 @@
 !requirements.txt
 !dangerousbot.py
 !dangerous_generator.py
-!serpapi_image_search.py
 !fake_lambda.py
-!noun-10K.txt
 !dangerous.png
 !Emulogic.ttf
 !crontab

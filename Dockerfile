@@ -25,8 +25,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY dangerousbot.py dangerous_generator.py serpapi_image_search.py fake_lambda.py \
-     noun-10K.txt dangerous.png Emulogic.ttf crontab ./
+COPY dangerousbot.py dangerous_generator.py fake_lambda.py \
+     dangerous.png Emulogic.ttf crontab ./
 
 # local_settings.py is mounted at runtime (see compose.yaml); it is not baked into the image.
 CMD ["supercronic", "/app/crontab"]
