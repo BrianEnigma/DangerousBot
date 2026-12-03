@@ -1,4 +1,4 @@
-.PHONY: help build start stop clean distclean
+.PHONY: help build start stop post console clean distclean
 
 .DEFAULT_GOAL := help
 
@@ -15,6 +15,12 @@ start: ## Build if needed and start the bot as a background daemon
 
 stop: ## Stop and remove the running container
 	docker compose down
+
+post: ## Run the bot once now, without waiting for the schedule
+	docker compose run --rm dangerousbot python fake_lambda.py
+
+console: ## Open a shell in a temporary container with the compose settings and mounts
+	docker compose run --rm dangerousbot bash
 
 clean: ## Stop the container and remove the locally built image
 	docker compose down --rmi local --remove-orphans

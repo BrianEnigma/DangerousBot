@@ -57,6 +57,8 @@ Run `make` with no arguments to list them.
 | `build` | Build the container image |
 | `start` | Rebuild if needed and start the bot as a background daemon. The container restarts automatically unless you stop it. |
 | `stop` | Stop and remove the running container |
+| `post` | Run the bot once now, in a temporary container, without waiting for the schedule. Obeys `DEBUG` and `ODDS`. |
+| `console` | Open a `bash` shell in a temporary container. The container has the same environment and volume mounts as the bot. Type `exit` to leave and remove the container. |
 | `clean` | Stop the container and remove the built image |
 | `distclean` | `clean`, plus delete leftover files from the old Lambda packaging (`package/`, `mastodon/`, `serpapi/`, `dangerousbot.zip`) |
 
@@ -64,11 +66,7 @@ Run `make` with no arguments to list them.
 
 - **Watch the logs:** `docker compose logs -f`
 - **Queue an image:** drop `<Noun>.png` into `/usr/local/share/dangerous`. Transparent backgrounds look best. The image is resized to fit 150×150.
-- **Run once right now,** without waiting for the schedule:
-  ```sh
-  docker compose run --rm dangerousbot python fake_lambda.py
-  ```
-  This posts for real unless `DEBUG = True`.
+- **Run once right now,** without waiting for the schedule: `make post`. This posts for real unless `DEBUG = True`, and it skips the post unless the `ODDS` roll passes.
 
 ### Testing safely
 
