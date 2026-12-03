@@ -7,12 +7,8 @@ import re
 import subprocess
 import tempfile
 
-# Third-party imports
-import boto3
-
 # Local imports
-from local_settings import UPCOMING_BUCKET
-from serpapi_image_search import *
+from local_settings import UPCOMING_DIR
 
 
 class DangerousGenerator:
@@ -21,9 +17,8 @@ class DangerousGenerator:
     BACKGROUND_HEIGHT = 505
     RESIZE_MAX = 150
 
-    def __init__(self, serp_api_key):
+    def __init__(self):
         self._debug = False
-        self._serp_api_key = serp_api_key
         self._error_string = 'Unknown Error'
         self.word = ''
         self.image_file = ''
@@ -36,65 +31,42 @@ class DangerousGenerator:
         return self._debug_log
 
     def generate_one(self):
-        s3 = boto3.client('s3')
-        bucket = UPCOMING_BUCKET
-        response = s3.list_objects_v2(Bucket=bucket)
-        png_keys = [
-            obj['Key'] for obj in response.get('Contents', [])
-            if obj['Key'].lower().endswith('.png')
-        ]
-        self._debug_log += f"Found {len(png_keys)} PNG files in bucket {bucket}\n"
-        if not png_keys:
-            self._debug_log += "No PNG files found in bucket, generating random\n"
-            return self.generate_random()
-        key = random.choice(png_keys)
-        noun = os.path.splitext(os.path.basename(key))[0]
-        tmp = tempfile.mkstemp(suffix='.png')[1]
-        self._debug_log += f"Using {key} as the image\n"
+        self.word = ''
+        self.image_file = ''
         try:
-            s3.download_file(bucket, key, tmp)
-            result = self.generate_from_word_and_image(noun, tmp)
+            png_files = [
+                name for name in os.listdir(UPCOMING_DIR)
+                if name.lower().endswith('.png')
+                and not name.startswith('.')
+                and os.path.isfile(os.path.join(UPCOMING_DIR, name))
+            ]
+        except FileNotFoundError:
+            png_files = []
+        self._debug_log += f"Found {len(png_files)} PNG files in {UPCOMING_DIR}\n"
+        if not png_files:
+            self._error_string = f"No PNG files in {UPCOMING_DIR}"
+            return False
+        # Try the files in random order until one renders.
+        random.shuffle(png_files)
+        for name in png_files:
+            path = os.path.join(UPCOMING_DIR, name)
+            noun = os.path.splitext(name)[0]
+            self._debug_log += f"Using {path} as the image\n"
+            try:
+                result = self.generate_from_word_and_image(noun, path)
+            except (subprocess.CalledProcessError, ValueError) as e:
+                self._error_string = f"Unable to render {name}: {e}"
+                result = False
             if result:
                 self.word = noun
                 if not self._debug:
-                    s3.delete_object(Bucket=bucket, Key=key)
-            return result
-        finally:
-            if not self._debug and os.path.isfile(tmp):
-                os.remove(tmp)
-
-    def generate_random(self):
-        self.word = ''
-        self.image_file = ''
-        for retry in range(0, 5):
-            word = DangerousGenerator.get_word('noun-10K.txt')
-            if self.generate_from_word(word):
-                self.word = word
+                    os.remove(path)
                 return True
-        self._error_string = 'Too many retries'
+            # Rename the file so that a bad image does not fail every later run.
+            bad_path = path + '.BAD'
+            os.rename(path, bad_path)
+            self._debug_log += f"Renamed {path} to {bad_path}\n"
         return False
-
-    def generate_from_word(self, word):
-        search = SerpApiImageSearch(self._serp_api_key)
-        url = search.get_image_url(search_term=word)
-        if len(url) == 0:
-            self._error_string = "No image URL for search term " + word
-            return False
-        if self._debug:
-            print("IMAGE URL: %s" % url)
-        content = SerpApiImageSearch.get_image_bytes_for_url(url)
-        if len(content) == 0:
-            return False
-        item_filename = tempfile.mkstemp(suffix='.png')[1]
-        if self._debug:
-            print("IMAGE BEFORE RESIZE: %s" % item_filename)
-        with open(item_filename, 'wb') as f:
-            f.write(content)
-        try:
-            return self.generate_from_word_and_image(word, item_filename)
-        finally:
-            if not self._debug and os.path.isfile(item_filename):
-                os.remove(item_filename)
 
     def generate_from_word_and_image(self, word, image_filename):
         resized_item_filename = tempfile.mkstemp(suffix='.png')[1]
@@ -172,20 +144,3 @@ class DangerousGenerator:
         dimensions = str.split(dimensions, 'x')
         dimensions = [int(x) for x in dimensions]
         return dimensions
-
-    @staticmethod
-    def get_word(dictionary_filename):
-        word = ''
-        margin = 100 # Must be at least twice the size of a word in the password dictionary
-        with open(dictionary_filename, 'r') as f:
-            f.seek(0, 2)
-            fileSize = f.tell() - margin
-
-            for i in range(1, 1000):
-                pointer = random.randint(0, fileSize - margin)
-                f.seek(pointer)
-                word = f.readline()  # probably does not start on a word boundry
-                word = f.readline()[:-1]
-                if len(word) >= 1:
-                    break
-        return word

@@ -1,0 +1,2 @@
+# Times are in the container's TZ (set in compose.yaml), so 6am/6pm Pacific with DST handled.
+0 6,18 * * * python /app/fake_lambda.py

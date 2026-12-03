@@ -47,7 +47,7 @@ def lambda_handler(event, context):
         guess = 0
 
     if guess == 0:
-        generator = DangerousGenerator(SERP_API_KEY)
+        generator = DangerousGenerator()
         generator.set_debug(DEBUG)
         if generator.generate_one():
             tweet_text = "It's dangerous to go alone! Take this %s." % generator.get_noun().lower()
@@ -59,8 +59,12 @@ def lambda_handler(event, context):
                         do_post_mastodon(tweet_text, generator.get_image_path(), generator.get_image_mime_type())
                     except:
                         result += "Error posting to Mastodon\n"
+                # Lambda recycled /tmp between runs; a long-lived container does not.
+                image_path = generator.get_image_path()
+                if image_path and os.path.isfile(image_path):
+                    os.remove(image_path)
         else:
-            result = "Unable to generate random image: {0}".format(generator.get_error())
+            result = "Unable to generate image: {0}".format(generator.get_error())
         result += generator.get_debug_log()
     else:
         result += str(guess) + " No, sorry, not this time.\n" #message if the random number fails.
