@@ -2,10 +2,14 @@
 
 DangerousBot is a Mastodon bot that posts a randomly generated "It's dangerous to go alone! Take this $NOUN." screenshot, with a matching image of the noun placed in the scene.
 
+## History
+
+The first version, from 2019, ran as an AWS Lambda function and posted to both Twitter and Mastodon. The current version posts only to Mastodon and runs in a Docker container instead of on AWS Lambda. The posts below describe the earlier version, so their Twitter and Lambda details no longer apply.
+
 Background reading:
 
-- [The Netninja blog post introducing the project](https://netninja.com/2020/01/06/its-dangerous-to-go-alone-take-this-noun/)
-- [My AdjectiveNoun Bot](https://github.com/BrianEnigma/adjective_noun_bot), which covers setting up the Mastodon app and its credentials. (Its AWS Lambda instructions no longer apply to this project.)
+- [The Netninja blog post introducing the project](https://netninja.com/2020/01/06/its-dangerous-to-go-alone-take-this-noun/), which describes the original version that posted to Twitter and Mastodon from AWS Lambda.
+- [My AdjectiveNoun Bot](https://github.com/BrianEnigma/adjective_noun_bot), which covers setting up the Mastodon app and its credentials. Its AWS Lambda instructions no longer apply to this project.
 
 ## How it works
 
